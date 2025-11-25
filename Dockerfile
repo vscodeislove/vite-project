@@ -6,11 +6,11 @@ FROM oven/bun:1 AS builder
 WORKDIR /usr/src/app
 
 # Copy the package manifests and lockfile
-COPY package.json bun.lockb ./
+COPY package.json ./
 
 # Install project dependencies
 # 'bun install' is used instead of 'npm install'
-RUN bun install --frozen-lockfile
+RUN bun install
 
 # Copy the rest of the application source code
 COPY . .
