@@ -1,41 +1,47 @@
 # --- STAGE 1: Build the application ---
-# Use the official Bun image as the base for the build stage
 FROM oven/bun:1 AS builder
 
-# Set the working directory inside the container
 WORKDIR /usr/src/app
 
-# Copy the package manifests and lockfile
+# Copy dependency files
 COPY package.json ./
 
-# Install project dependencies
-# 'bun install' is used instead of 'npm install'
+# Install dependencies (frozen-lockfile is faster and safer for CI)
 RUN bun install
 
-# Copy the rest of the application source code
+# Copy source code
 COPY . .
 
-# Build the application for production. 
-# Vite's default output directory is 'dist'.
-# The --bun flag is often used with 'bunx' or 'bun run' to ensure bun's runtime is used
-# and to resolve potential path/shebang issues with executables in some environments.
+# Build the app (ensure 'bun run build' creates your production assets)
 RUN bun run build
-# The 'build' script is defined in your package.json, typically as 'vite build'.
 
 
-# --- STAGE 2: Serve the application ---
-# Use a lightweight server (like Nginx) to serve the static files
-FROM nginx:alpine AS final
+# --- STAGE 2: Run the application (Bun Server) ---
+# Use the lightweight Bun image for the final runtime
+FROM oven/bun:1-slim AS final
 
-# Set the port the container will listen on
-EXPOSE 80
+WORKDIR /usr/src/app
 
-# Copy the built assets from the 'builder' stage into the Nginx public directory
-# The default Vite output directory is 'dist'
-COPY --from=builder /usr/src/app/dist /usr/share/nginx/html
+# Set the environment to production
+ENV NODE_ENV=production
+# Explicitly set the PORT env var for Cloud Run (defaults to 8080)
+ENV PORT=8080
 
-# Copy a custom Nginx configuration if needed (optional)
-# COPY nginx.conf /etc/nginx/conf.d/default.conf
+# 1. Copy public assets/build output
+# For Vite/SPA, this is usually 'dist'. For Next.js, it's '.next'.
+# Adjust if your build folder is different.
+COPY --from=builder /usr/src/app/dist ./dist
+# If using Next.js, uncomment the line below and comment out the line above:
+# COPY --from=builder /usr/src/app/.next ./.next
 
-# Command to start Nginx (this is the default command for nginx:alpine)
-CMD ["nginx", "-g", "daemon off;"]
+# 2. Copy production dependencies and package.json
+COPY --from=builder /usr/src/app/node_modules ./node_modules
+COPY --from=builder /usr/src/app/package.json ./package.json
+
+# Expose the port Cloud Run expects
+EXPOSE 8080
+
+# Start the application
+# This runs the 'start' script in your package.json.
+# Cloud Run passes the PORT env var, so your app must listen on process.env.PORT.
+CMD ["bun", "run", "start"]
