@@ -71,11 +71,5 @@ jobs:
         with:
           service: ${{ env.SERVICE_NAME }}
           region: ${{ env.REGION }}
-          # Use the image we just built and pushed
           image: ${{ env.DOCKER_REPO_PATH }}:${{ github.sha }}
-          # Optional: Allows unauthenticated access
-          allow_unauthenticated: true 
-          # Optional: Specifies the platform
-          platform: managed
-          # Optional: Pass the project ID, though it's set in step 3
           project_id: ${{ env.PROJECT_ID }}

@@ -25,7 +25,7 @@ WORKDIR /usr/src/app
 # Set the environment to production
 ENV NODE_ENV=production
 # Explicitly set the PORT env var for Cloud Run (defaults to 8080)
-ENV PORT=8080
+ENV PORT=5173
 
 # 1. Copy public assets/build output
 # For Vite/SPA, this is usually 'dist'. For Next.js, it's '.next'.
@@ -39,7 +39,7 @@ COPY --from=builder /usr/src/app/node_modules ./node_modules
 COPY --from=builder /usr/src/app/package.json ./package.json
 
 # Expose the port Cloud Run expects
-EXPOSE 8080
+EXPOSE 5173
 
 # Start the application
 # This runs the 'start' script in your package.json.
